@@ -1,4 +1,5 @@
 import { tool } from "ai";
+import { getWriter } from "ai-sdk-tools";
 import { z } from "zod";
 import { RevenueArtifact } from "@/ai/artifacts/revenue";
 import { currencyFilterSchema, dateRangeSchema } from "@/ai/types/filters";
@@ -28,7 +29,12 @@ Capabilities:
       .describe("Use interactive artifact visualization"),
   }),
 
-  execute: async function* ({ from, to, currency, useArtifact }) {
+  execute: async function* (
+    { from, to, currency, useArtifact },
+    executionOptions,
+  ) {
+    const writer = getWriter(executionOptions);
+
     if (!useArtifact) {
       // Legacy mode - return raw data
       const metrics = generateRevenueMetrics({ from, to, currency });
@@ -36,21 +42,24 @@ Capabilities:
     }
 
     // Artifact mode - stream the revenue dashboard with visualization
-    const analysis = RevenueArtifact.stream({
-      title: "Revenue Dashboard",
-      asOfDate: to,
-      stage: "generating",
-      progress: 0,
-      data: {
-        totalRevenue: 0,
-        growthRate: 0,
-        averageDealSize: 0,
-        monthlyRevenue: [],
-        revenueByCategory: [],
-        quarterlyTrends: [],
-        topCustomers: [],
+    const analysis = RevenueArtifact.stream(
+      {
+        title: "Revenue Dashboard",
+        asOfDate: to,
+        stage: "generating",
+        progress: 0,
+        data: {
+          totalRevenue: 0,
+          growthRate: 0,
+          averageDealSize: 0,
+          monthlyRevenue: [],
+          revenueByCategory: [],
+          quarterlyTrends: [],
+          topCustomers: [],
+        },
       },
-    });
+      writer,
+    );
 
     yield { text: `Generating revenue dashboard for ${from} to ${to}...` };
     await delay(300);

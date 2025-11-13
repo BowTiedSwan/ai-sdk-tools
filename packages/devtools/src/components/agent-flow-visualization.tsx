@@ -51,8 +51,22 @@ function getLayoutedElements(
 
   dagre.layout(dagreGraph);
 
-  const layoutedNodes = nodes.map((node) => {
+  const layoutedNodes = nodes.map((node, index) => {
     const nodeWithPosition = dagreGraph.node(node.id);
+    
+    // Fallback position if dagre layout fails for this node
+    if (!nodeWithPosition) {
+      return {
+        ...node,
+        targetPosition: isHorizontal ? Position.Left : Position.Top,
+        sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
+        position: {
+          x: index * (nodeWidth + 50),
+          y: 0,
+        },
+      };
+    }
+    
     return {
       ...node,
       targetPosition: isHorizontal ? Position.Left : Position.Top,

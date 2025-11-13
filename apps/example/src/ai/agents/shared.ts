@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Redis } from "@upstash/redis";
 import type { AgentConfig } from "ai-sdk-tools";
-import { Agent, UpstashProvider } from "ai-sdk-tools";
+import { Agent, UpstashProvider, InMemoryProvider } from "ai-sdk-tools";
 
 // Load memory template from markdown file
 const memoryTemplate = readFileSync(
@@ -85,13 +85,16 @@ Important:
 /**
  * Shared memory provider instance - used across all agents
  * Can be accessed for direct queries (e.g., listing chats)
+ * Falls back to in-memory provider if Upstash credentials are not available
  */
-export const sharedMemoryProvider = new UpstashProvider(
-  new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN,
-  }),
-);
+export const sharedMemoryProvider = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  ? new UpstashProvider(
+      new Redis({
+        url: process.env.UPSTASH_REDIS_REST_URL,
+        token: process.env.UPSTASH_REDIS_REST_TOKEN,
+      }),
+    )
+  : new InMemoryProvider();
 
 /**
  * Create a typed agent with AppContext pre-applied
@@ -105,16 +108,16 @@ export const createAgent = (config: AgentConfig<AppContext>) =>
     memory: {
       provider: sharedMemoryProvider,
       workingMemory: {
-        enabled: true,
+        enabled: false, // Disable for now to test
         scope: "user",
         template: memoryTemplate,
       },
       history: {
-        enabled: true,
+        enabled: false, // Disable for now to test
         limit: 10,
       },
       chats: {
-        enabled: true,
+        enabled: false, // Disable for now to test
         generateTitle: true, // Uses agent's model
       },
     },

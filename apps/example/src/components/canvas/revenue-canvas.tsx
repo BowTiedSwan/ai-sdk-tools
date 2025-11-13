@@ -93,7 +93,12 @@ export function RevenueCanvas() {
                   />
                 }
               />
-              <Bar dataKey="revenue" fill="var(--color-revenue)" radius={0} />
+              <Bar 
+                dataKey="revenue" 
+                fill="var(--color-revenue)" 
+                radius={0}
+                isAnimationActive={false}
+              />
             </BarChart>
           </ChartContainer>
         </CardContent>
